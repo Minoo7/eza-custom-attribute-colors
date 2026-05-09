@@ -216,6 +216,29 @@ extensions:
 
 ```
 
+You can also style entries by their extended attributes (xattrs) via the
+`xattr_styles` field. Each rule names an xattr `key`, an optional exact-match
+`value`, and a `FileNameStyle`. Rules are evaluated in order, **first-match
+wins**, and the matched style short-circuits both `filenames` and `extensions`
+lookups for that entry. Omit `value` to match the key regardless of content.
+When no rule matches, behavior is identical to upstream eza, so the feature is
+fully additive.
+
+```yaml
+
+xattr_styles:
+  - key: "user.plana.owner"
+    value: "vincent"
+    style: {filename: {foreground: "81"}}
+  - key: "user.project.kind"
+    value: "dataset"
+    style: {filename: {foreground: "220"}, icon: {glyph: 󰆼}}
+  - key: "user.status"
+    value: "archived"
+    style: {filename: {foreground: "245", dimmed: true}}
+
+```
+
 **NOTES:** 
 
 Not all glyphs support changing colors.

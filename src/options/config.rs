@@ -7,7 +7,7 @@
 use crate::theme::ThemeFileType as FileType;
 use crate::theme::{
     FileKinds, FileNameStyle, Git, GitRepo, IconStyle, Links, Permissions, SELinuxContext,
-    SecurityContext, Size, UiStyles, Users,
+    SecurityContext, Size, UiStyles, Users, XattrStyleRule,
 };
 use nu_ansi_term::{Color, Style};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -236,7 +236,7 @@ impl FromOverride<IconStyleOverride> for IconStyle {
     }
 }
 
-#[derive(Debug, PartialEq, Eq, Clone, Copy, Serialize, Deserialize)]
+#[derive(Debug, Default, PartialEq, Eq, Clone, Copy, Serialize, Deserialize)]
 pub struct FileNameStyleOverride {
     pub icon: Option<IconStyleOverride>,
     pub filename: Option<StyleOverride>,
@@ -248,6 +248,37 @@ impl FromOverride<FileNameStyleOverride> for FileNameStyle {
             icon: FromOverride::from(value.icon, default.icon),
             filename: FromOverride::from(value.filename, default.filename),
         }
+    }
+}
+
+#[derive(Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
+pub struct XattrStyleRuleOverride {
+    pub key: String,
+    #[serde(default)]
+    pub value: Option<String>,
+    #[serde(default)]
+    pub style: FileNameStyleOverride,
+}
+
+impl FromOverride<XattrStyleRuleOverride> for XattrStyleRule {
+    fn from(value: XattrStyleRuleOverride, _default: Self) -> Self {
+        XattrStyleRule {
+            key: value.key,
+            value: value.value,
+            style: FromOverride::from(value.style, FileNameStyle::default()),
+        }
+    }
+}
+
+impl<S, T> FromOverride<Vec<S>> for Vec<T>
+where
+    T: FromOverride<S> + Default,
+{
+    fn from(value: Vec<S>, _default: Self) -> Self {
+        value
+            .into_iter()
+            .map(|s| FromOverride::from(s, T::default()))
+            .collect()
     }
 }
 
@@ -578,6 +609,8 @@ pub struct UiStylesOverride {
 
     pub filenames: Option<HashMap<String, FileNameStyleOverride>>,
     pub extensions: Option<HashMap<String, FileNameStyleOverride>>,
+
+    pub xattr_styles: Option<Vec<XattrStyleRuleOverride>>,
 }
 
 impl FromOverride<UiStylesOverride> for UiStyles {
@@ -613,6 +646,8 @@ impl FromOverride<UiStylesOverride> for UiStyles {
 
             filenames: FromOverride::from(value.filenames, default.filenames),
             extensions: FromOverride::from(value.extensions, default.extensions),
+
+            xattr_styles: FromOverride::from(value.xattr_styles, default.xattr_styles),
         }
     }
 }

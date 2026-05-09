@@ -26,6 +26,18 @@ pub struct Attribute {
     pub value: Option<Vec<u8>>,
 }
 
+impl Attribute {
+    /// The attribute's value decoded as UTF-8 with any trailing NUL bytes
+    /// trimmed, or `None` when the value is absent or not valid UTF-8.
+    #[must_use]
+    pub fn value_as_str(&self) -> Option<&str> {
+        let bytes = self.value.as_deref()?;
+        std::str::from_utf8(bytes)
+            .ok()
+            .map(|s| s.trim_end_matches('\0'))
+    }
+}
+
 pub trait FileAttributes {
     fn attributes(&self) -> io::Result<Vec<Attribute>>;
     fn symlink_attributes(&self) -> io::Result<Vec<Attribute>>;

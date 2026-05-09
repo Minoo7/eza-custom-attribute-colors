@@ -479,6 +479,27 @@ impl FileNameColours for Theme {
     }
 
  fn style_override(&self, file: &File<'_>) -> Option<FileNameStyle> {
+        // Evaluated before name/extension lookups so xattrs can override them.
+        if let Some(ref rules) = self.ui.xattr_styles
+            && !rules.is_empty()
+        {
+            let attrs = file.extended_attributes();
+            for rule in rules {
+                for attr in attrs {
+                    if attr.name != rule.key {
+                        continue;
+                    }
+                    let matches = match &rule.value {
+                        None => true,
+                        Some(expected) => attr.value_as_str().is_some_and(|s| s == expected),
+                    };
+                    if matches {
+                        return Some(rule.style);
+                    }
+                }
+            }
+        }
+
         if let Some(ref name_overrides) = self.ui.filenames
             && let Some(file_override) = name_overrides.get(&file.name) {
                 return Some(*file_override);

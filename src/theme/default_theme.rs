@@ -141,6 +141,8 @@ impl Default for UiStyles {
 
             filenames: None,
             extensions: None,
+
+            xattr_styles: None,
         }
     }
 }

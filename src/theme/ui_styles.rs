@@ -25,6 +25,25 @@ pub struct FileNameStyle {
     pub filename: Option<Style>,
 }
 
+/// A single rule that styles a file's name (and optionally its icon) when one
+/// of its extended attributes matches a configured key/value pair.
+///
+/// `value` is an exact UTF-8 match against the xattr's value (with any
+/// trailing NUL bytes trimmed). When `value` is `None`, the rule matches
+/// whenever the xattr `key` is present, regardless of its content.
+///
+/// Matching precedence is **first-match-wins**: rules are evaluated in the
+/// order they appear in the configuration, and the first one whose key (and,
+/// if specified, value) matches is applied. No rules ⇒ no override.
+#[derive(Debug, Default, PartialEq, Eq, Clone, Serialize, Deserialize)]
+pub struct XattrStyleRule {
+    pub key: String,
+    #[serde(default)]
+    pub value: Option<String>,
+    #[serde(default)]
+    pub style: FileNameStyle,
+}
+
 #[rustfmt::skip]
 #[derive(Debug, PartialEq, Eq, Clone, Serialize, Deserialize)]
 pub struct UiStyles {
@@ -55,6 +74,9 @@ pub struct UiStyles {
 
     pub filenames: Option<HashMap<String, FileNameStyle>>,
     pub extensions: Option<HashMap<String, FileNameStyle>>,
+
+    /// Generic xattr-driven style rules (first match wins).
+    pub xattr_styles: Option<Vec<XattrStyleRule>>,
 }
 // Macro to generate .unwrap_or_default getters for each field to cut down boilerplate
 macro_rules! field_accessors {
@@ -503,6 +525,8 @@ impl UiStyles {
 
             filenames: None,
             extensions: None,
+
+            xattr_styles: None,
         }
     }
 }
